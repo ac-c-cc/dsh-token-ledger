@@ -32,6 +32,9 @@
     "type": "git",
     "url": "git+https://github.com/ac-c-cc/dsh-usage-ledger.git"
   },
+  "engines": {
+    "dsh": ">=0.3.0-rc.4"
+  },
   "license": "MIT",
   "dsh": {
     "bundle": {
