@@ -54,9 +54,11 @@ const show = (tuple) => `${tuple.input}/${tuple.cacheRead}/${tuple.output}`
 async function main() {
   const patchPath = resolve(process.argv[2] ?? join(homedir(), '.dsh/profiles/desktop/cordis.patch.yml'))
   let markdown
+  let lastModified = null
   try {
     const response = await fetch(SOURCE, { headers: { accept: 'text/markdown' } })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    lastModified = response.headers.get('last-modified')
     markdown = await response.text()
   } catch (error) {
     console.error(`check-prices: cannot fetch ${SOURCE}: ${error instanceof Error ? error.message : String(error)}`)
@@ -72,6 +74,9 @@ async function main() {
   console.log(`  空闲: 输入 ${show(official.prices.offPeak)}`)
   console.log(`  高峰: 输入 ${show(official.prices.peak)}`)
   if (official.window !== null) console.log(`  时段: ${official.window}`)
+  // The page publishes no per-price effective date, only its own last update time
+  // (when the CDN exposes it). Treat it as "the change was already live by then".
+  console.log(`  页面最后更新: ${lastModified ?? '未提供（官方未给出逐档生效日期）'}`)
 
   let config
   try {
