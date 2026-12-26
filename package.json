@@ -28,7 +28,8 @@
   "scripts": {
     "test": "node --test test/usage-ledger.test.mjs test/client.test.mjs test/report.test.mjs",
     "sync:cc": "node scripts/sync-cc.mjs",
-    "check:cc": "node scripts/sync-cc.mjs --check"
+    "check:cc": "node scripts/sync-cc.mjs --check",
+    "check:prices": "node scripts/check-prices.mjs"
   },
   "repository": {
     "type": "git",

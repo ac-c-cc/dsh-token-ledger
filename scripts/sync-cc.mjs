@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 const MIRRORED = [
   'lib/index.js',
   'lib/report.js',
+  'lib/official-prices.js',
   'client.js',
   'test/client.test.mjs',
   'test/report.test.mjs',

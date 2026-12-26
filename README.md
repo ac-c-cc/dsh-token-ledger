@@ -197,6 +197,16 @@ npm run sync:cc    # 复制代码/测试/locale，并只替换 package.json 的 
 
 目标目录默认是 `E:/cc/plugins/dsh-usage-ledger`，可用环境变量 `CC_PLUGIN_DIR` 或第一个参数覆盖。
 
+### 价目巡检
+
+```sh
+npm run check:prices   # 拉官方价目页，与 profile 里配置的价目逐条比对
+```
+
+只读，不改任何配置：抓 `api-docs.deepseek.com` 的 Markdown 版价目，解析 `deepseek-flash` 的高峰/空闲单价，再与 `~/.dsh/profiles/desktop/cordis.patch.yml` 里 `usage-ledger` 的档位对比。一致退出码 0，有差异 1（并列出哪条路由、哪个档不对），抓取或解析失败 2。首个参数可指定其它 patch 文件。
+
+DeepSeek 没有固定的调价日历（官方保留修改价格的权利），所以建议**每周或每次模型升级后跑一次**；法定节假日安排则由国务院办公厅每年 11 月左右公布，届时把新日期追加到 `excludeDates` 即可。
+
 ## 未来计划
 
 尚未实施的能力（真实/估算徽标、逐 Step 混合来源、逐 Step 明细展开、按月归档、额度对账、版本 bump）记在 [docs/roadmap.md](docs/roadmap.md)，每条都写了触发条件与验收标准。
