@@ -27,7 +27,7 @@ dsh plugin --profile <name> add "$PWD/dsh-usage-ledger-cc"
 
 > 安装使用 `link:` 依赖，启用后不要删除或移动克隆目录；需要换位置时先 `remove`，再从新位置 `add`。改动 `client.js` 或宿主代码后可重新启用插件使其重组，未生效时重启应用。
 >
-> 本包名是 `dsh-usage-ledger-cc`：公共 npm 上的裸包名 `dsh-usage-ledger` 属于另一维护者的项目，不是本插件，不要按裸包名安装。改名前用旧名 link 过的 profile，需要先 `remove` 再按新名 `add`。
+> 改名前用旧名 link 过的 profile，需要先 `remove` 再按新名 `add`。
 
 本插件的记账、计价、底边栏、总账本和 SSE 推送不依赖其他插件。只有需要「删除单轮后同步冲减」时才需另装 `dsh-session-delete-local`；未安装它不影响其余功能。
 
