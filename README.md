@@ -82,24 +82,29 @@ dsh plugin --profile <name> add <克隆目录的绝对路径>
 
 ```yaml
       local-proxy/deepseek-v4.1-flash-1017:
-        # 峰价兜底：不带 daily 的档位覆盖全天
-        - input: 2
-          cacheRead: 0.04
-          cacheWrite: 0
-          output: 8
-        # 谷价：每天 00:30–08:30（本地时钟）半价
+        # 兜底：不带 daily 的档位按官方空闲价覆盖高峰之外的全部时间
         - input: 1
           cacheRead: 0.02
           cacheWrite: 0
           output: 4
-          daily: { from: '00:30', until: '08:30' }
+        # 高峰：官方周一至周五 9–12、14–18（本地时钟），每个窗口一档
+        - input: 2
+          cacheRead: 0.04
+          cacheWrite: 0
+          output: 8
+          daily: { from: '09:00', until: '12:00', weekdays: [1, 2, 3, 4, 5] }
+        - input: 2
+          cacheRead: 0.04
+          cacheWrite: 0
+          output: 8
+          daily: { from: '14:00', until: '18:00', weekdays: [1, 2, 3, 4, 5] }
 ```
 
 规则：
 
 - 生效区间 `from <= 该轮结束时间 < until`；`until` 可不写（一直有效），`from` 也可不写（从纪元起有效，等价于单档价）。
 - `from` / `until` 接受 `YYYY-MM-DD` 或完整 ISO 时间，也接受毫秒时间戳。**按你的本地时区解析**——写日期时建议直接写 `YYYY-MM-DD`，含义就是当天 0 点。
-- 峰谷/折扣时段：给某一档加 `daily: { from: '00:30', until: '08:30' }`，该档就只在每天这个窗口内生效；同一路由再配一档不带 `daily` 的峰价兜底。带 `daily` 的档优先于不带 `daily` 的档，与列表顺序无关。
+- 峰谷/折扣时段：给某一档加 `daily: { from: '09:00', until: '12:00', weekdays: [1, 2, 3, 4, 5] }`，该档就只在每天这个窗口内生效；同一路由再配一档不带 `daily` 的兜底档，覆盖窗口之外的时间。官方方案里**兜底是空闲价、带 `daily` 的是高峰价**，每个高峰窗口各占一档。带 `daily` 的档优先于不带 `daily` 的档，与列表顺序无关。
 - `daily` 允许跨午夜：`from` 晚于 `until` 表示环形窗口（如 `22:00`–`06:00`），区间半开 `[from, until)`，两个方向都不含结束那一分钟。
 - 计价时区由 `timezone` 决定（IANA 名称，如 `Asia/Shanghai`），不写则用本机时区；`daily` 窗口、裸日期边界与 `excludeDates` 都按它解析，设置页会显示实际生效的时区。要跨机器对账就把它写死，否则之后新结算的轮次、`cost: null` 的补算与 `repriceHistory: true` 的重算都会随它变化。
 - 峰时段可以用 `daily.weekdays` 限定周几（1 = 周一 … 7 = 周日），再用 `excludeDates` 列法定节假日（`YYYY-MM-DD`，该时区的日期）——这两项配合就能表达官方「周一至周五 9–12、14–18 为高峰，其余含周末与节假日为空闲」的规则。
@@ -185,7 +190,7 @@ Get-Content "$env:USERPROFILE\.dsh\usage\token-ledger.jsonl" |
 npm test
 ```
 
-本仓库的 75 项测试已在 Node.js v24 验证。
+本仓库的 82 项测试已在 Node.js v24 验证。
 
 ### 同步到主仓库副本
 
@@ -201,10 +206,19 @@ npm run sync:cc    # 复制代码/测试/locale，并只替换 package.json 的 
 ### 价目巡检
 
 ```sh
-npm run check:prices   # 拉官方价目页，与 profile 里配置的价目逐条比对
+npm run check:prices   # 拉官方价目页，按官方方案校验 profile 里的档位
 ```
 
-只读，不改任何配置：抓 `api-docs.deepseek.com` 的 Markdown 版价目，解析 `deepseek-flash` 的高峰/空闲单价，再与 `~/.dsh/profiles/desktop/cordis.patch.yml` 里 `usage-ledger` 的档位对比。一致退出码 0，有差异 1（并列出哪条路由、哪个档不对），抓取或解析失败 2。首个参数可指定其它 patch 文件。
+只读，不改任何配置：抓 `api-docs.deepseek.com` 的 Markdown 版价目，解析 `deepseek-flash` 的高峰/空闲单价，并从脚注里读出官方高峰窗口与「周一至周五」规则，再与 `~/.dsh/profiles/desktop/cordis.patch.yml` 里 `usage-ledger` 的档位对比。
+
+比对的是**档位角色与窗口**，不只看数字：
+
+- 单价三元组（`input` / `cacheRead` / `output`）必须等于官方的空闲价或高峰价；
+- 恰好一档不带 `daily` 的兜底，且兜底必须是**空闲价**（高峰之外的所有时间）；
+- 高峰价档必须带 `daily`，窗口集合要正好覆盖官方公布的高峰窗口，`weekdays` 要是 `[1,2,3,4,5]`；
+- `currency` 写了就必须是 `CNY`。
+
+不参与比对：`cacheWrite`（官方未公布）、`excludeDates` 的具体日期（官方无节假日表）、逐档生效日期（官方只给页面更新时间）。一致退出码 0，有差异 1（并列出哪条路由、哪条规则不对），抓取、解析或缺少模型表头时 2。首个参数可指定其它 patch 文件。
 
 DeepSeek 没有固定的调价日历（官方保留修改价格的权利），所以建议**每周或每次模型升级后跑一次**；法定节假日安排则由国务院办公厅每年 11 月左右公布，届时把新日期追加到 `excludeDates` 即可。
 
@@ -212,4 +226,4 @@ DeepSeek 没有固定的调价日历（官方保留修改价格的权利），�
 
 尚未实施的能力（真实/估算徽标、逐 Step 混合来源、逐 Step 明细展开、按月归档、额度对账、版本 bump）记在 [docs/roadmap.md](docs/roadmap.md)，每条都写了触发条件与验收标准。
 
-75 项：宿主半边用假的 cordis context 喂合成 `session/event`（多步求和、重试替换、流式 usage 回退、坏数据拒绝、子代理过滤、单档/多档价目、跨档重算、`until` 边界、早于首档不计价、坏价目拒绝、路径不可写不炸、投影逐轮行/JSON 往返/忽略事件不重发/坏 checkpoint 拒绝/20 行上限、半途重载不写部分轮次）；客户端半边用假的 `window.__ModuleLoader__` + 假 `react` 装载 `client.js`，验清单字段、槽位注册、底边栏金额与逐轮细节、未计价显示 `—`、空会话兜底，总账本的会话汇总、已删除归档、展开明细和格式、`token` 文案与小号亿/万单位、18px SVG 展开箭头、导航图标 SVG、推送连接/重连状态；`report.test.mjs` 还覆盖 JSONL 坏行容错、按会话聚合、多币种合计、已删除判定、Host 已认证接口、SSE 首帧、写入后推送 `turn`、标题推送、断开退订，以及标题缓存不阻塞冷打开、后台预热后通过 SSE 刷新、缓存持久化与损坏容错；客户端另验刷新按钮三字状态、62px 宽度、过渡/呼吸动画、无障碍属性与已冲减标记。`report.test.mjs` 同时覆盖缺失时间戳判定、冲减边车往返与损坏容错、会话日志改写后的总账扣减、SSE `voided` 通知。
+82 项：宿主半边用假的 cordis context 喂合成 `session/event`（多步求和、重试替换、流式 usage 回退、坏数据拒绝、子代理过滤、单档/多档价目、跨档重算、`until` 边界、早于首档不计价、坏价目拒绝、路径不可写不炸、投影逐轮行/JSON 往返/忽略事件不重发/坏 checkpoint 拒绝/20 行上限、半途重载不写部分轮次）；客户端半边用假的 `window.__ModuleLoader__` + 假 `react` 装载 `client.js`，验清单字段、槽位注册、底边栏金额与逐轮细节、未计价显示 `—`、空会话兜底，总账本的会话汇总、已删除归档、展开明细和格式、`token` 文案与小号亿/万单位、18px SVG 展开箭头、导航图标 SVG、推送连接/重连状态；`report.test.mjs` 还覆盖 JSONL 坏行容错、按会话聚合、多币种合计、已删除判定、Host 已认证接口、SSE 首帧、写入后推送 `turn`、标题推送、断开退订，以及标题缓存不阻塞冷打开、后台预热后通过 SSE 刷新、缓存持久化与损坏容错；客户端另验刷新按钮三字状态、62px 宽度、过渡/呼吸动画、无障碍属性与已冲减标记。`report.test.mjs` 同时覆盖缺失时间戳判定、冲减边车往返与损坏容错、会话日志改写后的总账扣减、SSE `voided` 通知。

@@ -2,8 +2,9 @@
  * Compare the prices this profile charges against DeepSeek's published table.
  *
  * Read-only: fetches the machine-friendly pricing page, extracts the `deepseek-flash`
- * figures (the model every local route points at), reads the `usage-ledger` entry from
- * a profile patch file, and reports any period whose numbers no longer match.
+ * figures and the published peak windows, reads the `usage-ledger` entry from a
+ * profile patch file, and reports every route whose periods disagree with the
+ * official scheme.
  *
  * Usage:
  *   node scripts/check-prices.mjs                 # default desktop profile
@@ -15,16 +16,14 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
-import { OFFICIAL_MODEL, OFFICIAL_PRICING_SOURCE, parseOfficialPrices } from '../lib/official-prices.js'
+import {
+  auditRoutePeriods,
+  OFFICIAL_MODEL,
+  OFFICIAL_PRICING_SOURCE,
+  parseOfficialPrices,
+} from '../lib/official-prices.js'
 
 const SOURCE = OFFICIAL_PRICING_SOURCE
-
-/** Metrics used for the comparison, in display order. */
-const METRICS = [
-  { key: 'cacheRead' },
-  { key: 'input' },
-  { key: 'output' },
-]
 
 /** Load the `usage-ledger` config from one patch file. */
 function readProfileConfig(patchPath) {
@@ -43,13 +42,8 @@ function readProfileConfig(patchPath) {
   return entry.config ?? {}
 }
 
-/** The comparable numbers of one configured period. */
-function tupleOf(period) {
-  return { input: period.input, cacheRead: period.cacheRead ?? 0, output: period.output }
-}
-
-const sameTuple = (left, right) => METRICS.every((metric) => Number(left[metric.key]) === Number(right[metric.key]))
 const show = (tuple) => `${tuple.input}/${tuple.cacheRead}/${tuple.output}`
+const clockText = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 
 async function main() {
   const patchPath = resolve(process.argv[2] ?? join(homedir(), '.dsh/profiles/desktop/cordis.patch.yml'))
@@ -66,14 +60,18 @@ async function main() {
   }
   const official = parseOfficialPrices(markdown)
   if (!official.complete) {
-    console.error('check-prices: the published table changed shape; parsed values are incomplete')
+    console.error(`check-prices: the published table changed shape (${official.reason}); parsed values are incomplete`)
     console.error('  parsed:', JSON.stringify(official.prices))
     process.exit(2)
   }
   console.log(`官方价目（${OFFICIAL_MODEL}，元 / 百万 token）`)
   console.log(`  空闲: 输入 ${show(official.prices.offPeak)}`)
   console.log(`  高峰: 输入 ${show(official.prices.peak)}`)
-  if (official.window !== null) console.log(`  时段: ${official.window}`)
+  if (official.windows.length > 0) {
+    const windows = official.windows.map((window) => `${clockText(window.from)}–${clockText(window.until)}`).join('、')
+    const weekdays = official.weekdays === null ? '官方未注明星期' : `周 ${official.weekdays.join(',')}`
+    console.log(`  高峰时段: ${windows}（${weekdays}）`)
+  }
   // The page publishes no per-price effective date, only its own last update time
   // (when the CDN exposes it). Treat it as "the change was already live by then".
   console.log(`  页面最后更新: ${lastModified ?? '未提供（官方未给出逐档生效日期）'}`)
@@ -90,17 +88,7 @@ async function main() {
   const drifted = []
   for (const [route, entry] of Object.entries(routes)) {
     const periods = Array.isArray(entry) ? entry : [entry]
-    const peak = periods.filter((period) => period.daily !== undefined)
-    const offPeak = periods.filter((period) => period.daily === undefined)
-    const problems = []
-    if (peak.length === 0) problems.push('缺少高峰档（没有 daily 窗口）')
-    for (const period of peak) {
-      if (!sameTuple(tupleOf(period), official.prices.peak)) problems.push(`高峰档 ${show(tupleOf(period))} ≠ 官方 ${show(official.prices.peak)}`)
-    }
-    if (offPeak.length !== 1) problems.push(`兜底谷价档应恰好 1 条，实际 ${offPeak.length} 条`)
-    for (const period of offPeak) {
-      if (!sameTuple(tupleOf(period), official.prices.offPeak)) problems.push(`谷价档 ${show(tupleOf(period))} ≠ 官方 ${show(official.prices.offPeak)}`)
-    }
+    const problems = auditRoutePeriods(periods, official)
     if (problems.length === 0) console.log(`  ${route}: 一致`)
     else {
       console.log(`  ${route}: ${problems.length} 处差异`)
@@ -108,6 +96,7 @@ async function main() {
       drifted.push(route)
     }
   }
+  console.log('\n不参与比对：cacheWrite（官方未公布）、excludeDates 的具体日期（官方无节假日表）、逐档生效日期（官方只给页面更新时间）')
 
   if (Object.keys(routes).length === 0) {
     console.error('check-prices: the profile has no prices configured')
