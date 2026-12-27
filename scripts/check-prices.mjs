@@ -37,7 +37,9 @@ function readProfileConfig(patchPath) {
   }
   const parsed = yaml.load(readFileSync(patchPath, 'utf8'))
   const list = Array.isArray(parsed) ? parsed : (parsed?.plugins ?? [])
-  const entry = list.find((item) => item?.id === 'usage-ledger' || item?.name === 'dsh-usage-ledger')
+  const entry = list.find(
+    (item) => item?.id === 'usage-ledger' || String(item?.name ?? '').startsWith('dsh-usage-ledger'),
+  )
   if (entry === undefined) throw new Error(`no usage-ledger entry in ${patchPath}`)
   return entry.config ?? {}
 }
