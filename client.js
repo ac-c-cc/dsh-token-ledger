@@ -1,5 +1,5 @@
 /**
- * dsh-usage-ledger — client half for the Web client.
+ * dsh-token-ledger — client half for the Web client.
  *
  * Registers the composer `conversation.composer.dock` ledger pill and a
  * `settings.section` page with the cross-Session general ledger. The pill reads
@@ -7,11 +7,11 @@
  * read-only Host route `/api/usage-ledger/ledger`. This half folds no Session
  * events and imports no Harness client package.
  *
- * @module dsh-usage-ledger/client
+ * @module dsh-token-ledger/client
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-usage-ledger',
+  id: 'dsh-token-ledger',
   factory(require) {
     const React = require('react')
     const h = React.createElement

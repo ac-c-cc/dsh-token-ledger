@@ -11,7 +11,7 @@
  *   node scripts/sync-cc.mjs --check        # report drift, exit 1 when different
  *   node scripts/sync-cc.mjs <target>       # explicit destination directory
  *
- * The destination defaults to $CC_PLUGIN_DIR, then to E:/cc/plugins/dsh-usage-ledger.
+ * The destination defaults to $CC_PLUGIN_DIR, then to E:/cc/plugins/dsh-token-ledger.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -33,7 +33,7 @@ const MIRRORED = [
 const args = process.argv.slice(2)
 const check = args.includes('--check')
 const explicit = args.find((arg) => !arg.startsWith('--'))
-const target = resolve(explicit ?? process.env.CC_PLUGIN_DIR ?? 'E:/cc/plugins/dsh-usage-ledger')
+const target = resolve(explicit ?? process.env.CC_PLUGIN_DIR ?? 'E:/cc/plugins/dsh-token-ledger')
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 if (!existsSync(target)) {

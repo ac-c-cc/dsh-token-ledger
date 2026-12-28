@@ -54,4 +54,4 @@
 
 ## 6. 版本与兼容（已随 0.7.1 发布）
 
-`package.json` 版本为 `0.7.1`，`engines.dsh` 为 `>=0.2.2-rc.5`（原先写 `>=0.2.3-alpha.3`，高于当时实际运行时 0.2.2-rc.5，导致插件市场/git 安装被 dsh 的版本守卫整体回滚）；投影 `stateVersion` 已到 5，旧 checkpoint 会被丢弃重建（不迁移）。
+`package.json` 版本为 `0.7.1`，包名与仓库名从 `dsh-usage-ledger` 改为 `dsh-token-ledger`（cordis 插件 id 仍是 `usage-ledger`，profile 里的 `- id: usage-ledger` 覆盖与 `/api/usage-ledger/*` 路由都不用动）。`engines.dsh` 为 `>=0.2.2-rc.5`（原先写 `>=0.2.3-alpha.3`，高于当时实际运行时 0.2.2-rc.5，导致插件市场/git 安装被 dsh 的版本守卫整体回滚）；投影 `stateVersion` 已到 5，旧 checkpoint 会被丢弃重建（不迁移）。

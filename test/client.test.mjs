@@ -1,5 +1,5 @@
 /**
- * Client-half tests for dsh-usage-ledger.
+ * Client-half tests for dsh-token-ledger.
  *
  * The Web client loads client halves through `window.__ModuleLoader__`, so the
  * test installs a stub loader plus a stub `react`, imports `client.js`, and then
@@ -60,7 +60,7 @@ function installLoader() {
 const captured = installLoader()
 const clientHalf = await import('../client.js')
 assert.ok(captured.loaded !== undefined, 'client.js must call window.__ModuleLoader__.load')
-assert.equal(captured.loaded.id, 'dsh-usage-ledger')
+assert.equal(captured.loaded.id, 'dsh-token-ledger')
 
 /** Call the captured factory with a fresh `require`, returning the module surface. */
 function loadClientHalf() {
