@@ -1,4 +1,4 @@
-# dsh-usage-ledger-cc
+# dsh-token-ledger
 
 给 DeepSeek Harness 装一本 **token 费用账本**，三个面：
 
@@ -13,14 +13,14 @@
 一行装好（DSH 直接用 GitHub 拉取，不必先 clone）：
 
 ```sh
-dsh plugin --profile <name> add github:ac-c-cc/dsh-usage-ledger-cc
+dsh plugin --profile <name> add github:ac-c-cc/dsh-token-ledger
 ```
 
 也可以先 clone，再按绝对路径安装：
 
 ```sh
-git clone https://github.com/ac-c-cc/dsh-usage-ledger-cc.git
-dsh plugin --profile <name> add "$PWD/dsh-usage-ledger-cc"
+git clone https://github.com/ac-c-cc/dsh-token-ledger.git
+dsh plugin --profile <name> add "$PWD/dsh-token-ledger"
 ```
 
 如果 `dsh` 未加入 `PATH`，将命令中的 `dsh` 替换为 DeepSeek Harness 自带 CLI 的绝对路径（Windows 为 `dsh.cmd`）。也可以用界面：侧栏 **插件** → **添加插件** → 粘贴克隆目录的绝对路径。
@@ -70,7 +70,7 @@ dsh plugin --profile <name> add "$PWD/dsh-usage-ledger-cc"
 
 ```yaml
 - id: usage-ledger
-  name: dsh-usage-ledger-cc
+  name: dsh-token-ledger
   config:
     prices:
       local-proxy/deepseek-v4.1-flash-1017:
@@ -166,11 +166,11 @@ Get-Content "$env:USERPROFILE\.dsh\usage\token-ledger.jsonl" |
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml` 里按 id 覆盖（`id: usage-ledger`，`name: dsh-usage-ledger-cc`）：
+在 profile 的 `cordis.patch.yml` 里按 id 覆盖（`id: usage-ledger`，`name: dsh-token-ledger`）：
 
 ```yaml
 - id: usage-ledger
-  name: dsh-usage-ledger-cc
+  name: dsh-token-ledger
   config:
     path: '~/.dsh/usage/token-ledger.jsonl'   # 绝对路径或 ~ 开头；相对路径按主目录解析
     includeSubagents: true                     # 子代理会话的轮次是否记账
