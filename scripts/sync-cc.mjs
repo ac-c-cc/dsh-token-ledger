@@ -11,7 +11,7 @@
  *   node scripts/sync-cc.mjs --check        # report drift, exit 1 when different
  *   node scripts/sync-cc.mjs <target>       # explicit destination directory
  *
- * The destination defaults to $CC_PLUGIN_DIR, then to E:/cc/plugins/dsh-token-ledger.
+ * The destination defaults to $CC_PLUGIN_DIR, then to E:/cc/plugins/dsh-usage-ledger.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -30,10 +30,18 @@ const MIRRORED = [
   'locale/zh.json',
 ]
 
+/**
+ * Files that name the package itself and therefore follow the *destination's*
+ * name instead of this repository's: the client bundle registers with
+ * `window.__ModuleLoader__.load({ id })` under its own package name, and the
+ * client test asserts that id.
+ */
+const RENAMED_IN_COPY = new Set(['client.js', 'test/client.test.mjs'])
+
 const args = process.argv.slice(2)
 const check = args.includes('--check')
 const explicit = args.find((arg) => !arg.startsWith('--'))
-const target = resolve(explicit ?? process.env.CC_PLUGIN_DIR ?? 'E:/cc/plugins/dsh-token-ledger')
+const target = resolve(explicit ?? process.env.CC_PLUGIN_DIR ?? 'E:/cc/plugins/dsh-usage-ledger')
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 if (!existsSync(target)) {
@@ -41,11 +49,21 @@ if (!existsSync(target)) {
   process.exit(2)
 }
 
+const sourcePackage = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'))
+const targetPackagePath = join(target, 'package.json')
+const targetPackage = JSON.parse(readFileSync(targetPackagePath, 'utf8'))
+
+/** The bytes the copy should hold for one mirrored file. */
+function wantedBytes(file) {
+  const raw = readFileSync(join(source, file), 'utf8')
+  const text = RENAMED_IN_COPY.has(file) ? raw.split(sourcePackage.name).join(targetPackage.name) : raw
+  return Buffer.from(text)
+}
+
 const drifted = []
 for (const file of MIRRORED) {
-  const sourcePath = join(source, file)
   const targetPath = join(target, file)
-  const wanted = readFileSync(sourcePath)
+  const wanted = wantedBytes(file)
   const current = existsSync(targetPath) ? readFileSync(targetPath) : null
   if (current !== null && current.equals(wanted)) continue
   drifted.push(file)
@@ -57,9 +75,6 @@ for (const file of MIRRORED) {
 
 // Version, scripts, keywords and engines are the destination's own fields; only
 // the user-facing description is shared.
-const sourcePackage = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'))
-const targetPackagePath = join(target, 'package.json')
-const targetPackage = JSON.parse(readFileSync(targetPackagePath, 'utf8'))
 if (targetPackage.description !== sourcePackage.description) {
   drifted.push('package.json#description')
   if (!check) {
