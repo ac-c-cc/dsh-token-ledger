@@ -200,17 +200,6 @@ npm test
 
 本仓库的 82 项测试已在 Node.js v24 验证。
 
-### 同步到主仓库副本
-
-插件在主仓库 `ac-c-cc/cc` 里还有一份安装副本（`plugins/dsh-token-ledger`），profile 的 `link` 指向它。两份的**代码、测试、locale 必须一致**，版本号、`keywords`、`scripts`、README 则各管各的——整文件复制曾把副本的 `0.7.0` 覆盖回 `0.6.0`，所以同步只做两件事：
-
-```sh
-npm run check:cc   # 只报告差异，有漂移时退出码 1
-npm run sync:cc    # 复制代码/测试/locale，并只替换 package.json 的 description
-```
-
-目标目录默认是 `E:/cc/plugins/dsh-token-ledger`，可用环境变量 `CC_PLUGIN_DIR` 或第一个参数覆盖。
-
 ### 价目巡检
 
 ```sh
